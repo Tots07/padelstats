@@ -72,5 +72,22 @@ service cloud.firestore {
       allow delete: if isAdmin()
         || (hasClaim() && resource.data.get('ownerUid', '') == request.auth.uid);
     }
+    // Carnet de bord (séances de padel : type, durée, prix) : strictement personnel.
+    // Chacun ne lit et n'écrit que ses propres séances (même l'admin ne voit pas celles des autres).
+    function validSession() {
+      let d = request.resource.data;
+      return d.type in ['partie', 'tournoi', 'cours']
+        && d.minutes is number && d.minutes > 0
+        && d.price is number && d.price >= 0
+        && d.date is string;
+    }
+    match /sessions/{id} {
+      allow read: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if (isAdmin() || hasClaim())
+        && request.resource.data.ownerUid == request.auth.uid && validSession();
+      allow update: if signedIn() && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == request.auth.uid && validSession();
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+    }
   }
 }

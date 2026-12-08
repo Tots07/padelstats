@@ -54,6 +54,14 @@ Les analyses et joueurs créés **avant** cette version n'ont pas de propriétai
 l'admin peut les modifier. L'admin voit et peut modifier ce que les invités créent.
 Un invité peut créer une analyse sans y figurer ; il la voit alors comme créateur.
 
+## Carnet de bord (suivi de l'année)
+
+Sur l'accueil : parties, tournois et cours de l'année (nombre et argent dépensé), total dépensé
+et nombre d'heures. Bouton **+** : type (Partie par défaut, Tournoi, Cours), date, durée en
+minutes, prix payé. Les années passées s'affichent à côté en cartes de récapitulatif non éditables.
+Les données sont **personnelles** (collection `sessions`) : chaque personne ne voit que son carnet,
+même l'admin ne voit pas celui des autres. **Pense à republier `firestore.rules`** pour cette fonction.
+
 ## 5. À savoir
 
 - La clé `apiKey` n'est pas un secret : la sécurité vient des règles Firestore.

@@ -316,6 +316,21 @@ header{padding:12px 12px 0}
 .pg1 #na{width:120px}
 .vlabel{font-weight:600;cursor:help;border-bottom:1px dotted var(--mut)}
 .pg1 .al{margin:0;display:flex;flex-wrap:wrap;gap:6px}
+.sv{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 16px;align-items:stretch}
+.yc{flex:1 1 340px;min-width:0;min-height:78px;background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.yc.cur{flex:1.5 1 420px;border-color:var(--ct)}
+.yl1{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;font:700 18px "Barlow Semi Condensed",sans-serif}
+.yl1 .ia2{gap:6px}
+.yl1 .ico{padding:4px 10px;font-size:0}
+.yl2{font-size:14px;color:var(--mut)}
+.svl{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:2px}
+.svl li{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr auto;gap:8px;align-items:center;font-size:14px;padding:4px 6px;border-top:1px solid var(--ln)}
+.svl .x{border:0;background:none;color:var(--mut);cursor:pointer;font-size:16px;padding:2px 8px}
+.svl .x.ask{color:#d4382c;font-size:13px}
+.yadd{flex:0 0 64px;min-height:78px;border:2px dashed var(--ln);border-radius:12px;background:none;color:var(--mut);font:600 30px/1 Barlow,sans-serif;cursor:pointer}
+.yadd:hover{background:var(--sf);color:var(--ink)}
+.yg{display:grid;grid-template-columns:90px 1fr 1fr;gap:8px;align-items:center;margin:10px 0}
+.yg b{font-size:13px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -371,7 +386,7 @@ const zero=()=>{const o={};SCHEMA.forEach(s=>{if(s.k==='gifts'){o.gifts={forehan
  if(f2)FB.forEach(([f,fl])=>LBL[s.k+'.'+i+'.'+f]=s.l+' · '+l+' ('+fl+')');else LBL[path(s,i)]=s.l+' · '+l})});return o};
 const mk=(id,pid,name,team,position)=>({id,pid,name,team,position,...zero()});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-let DB={players:[],matches:[],invites:{}},S,M,si=0,tab='count',view='boot',cur=null,ask=null,mn=false,CS=null,hp=0,hs=20;
+let DB={players:[],matches:[],invites:{},sessions:[],years:[]},S,M,si=0,tab='count',view='boot',cur=null,ask=null,mn=false,CS=null,hp=0,hs=20;
 const PS={p1:'right',p2:'left',p3:'left',p4:'right'};zero();DB.matches.forEach(m=>{if(!m.sets){m.roster=m.players.map(({id,pid,name,team,position})=>({id,pid,name,team,position}));m.sets=[{id:uid(),n:1,history:m.history||[],players:m.players}];delete m.players;delete m.history}
  m.roster.forEach(r=>r.position=PS[r.id]);m.sets.forEach(s=>{s.first=s.first||{A:null,B:null};if(s.t0===undefined)s.t0=null;s.mode=s.mode||{games:6,rule:'star'};s.score=s.score||{g:[0,0],p:[0,0],tb:false,done:null,gl:[]};s.players.forEach(p=>{p.position=PS[p.id];const w=p.winners;let c=0;for(const k in w)if(typeof w[k]==='number'){w[k]={forehand:w[k],backhand:0};c=1}if(typeof p.services.breaks!=='number')p.services.breaks=0;if(c)s.history=[]})})});
 let ROLE=null,MEP=null,UID=null,synced={},tmr=null,cst='local',loginMsg='',pickSel='';
@@ -385,22 +400,22 @@ const setSt=s=>{cst=s;if(view==='home')render()};
 const toast=t=>{const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)};
 function saveBlob(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 function push(){if(!ROLE)return;
- const want={};DB.players.forEach(p=>want['players/'+p.id]=JSON.stringify(p));DB.matches.forEach(m=>want['matches/'+m.id]=JSON.stringify(trimO(m)));
+ const want={};DB.players.forEach(p=>want['players/'+p.id]=JSON.stringify(p));DB.matches.forEach(m=>want['matches/'+m.id]=JSON.stringify(trimO(m)));DB.sessions.forEach(x=>want['sessions/'+x.id]=JSON.stringify(x));DB.years.forEach(x=>want['years/'+x.id]=JSON.stringify(x));
  const jobs=[];
  for(const k in want)if(synced[k]!==want[k]){const v=want[k];synced[k]=v;jobs.push(FBS.set(k,JSON.parse(v)).catch(e=>{if(synced[k]===v)delete synced[k];throw e}))}
  for(const k in synced)if(!(k in want)){delete synced[k];jobs.push(FBS.del(k))}
  if(!jobs.length)return;setSt('sync');Promise.all(jobs).then(()=>setSt('ok')).catch(e=>{console.error(e);setSt('err')})}
-async function loadAdmin(){const [pl,ma,iv]=await Promise.all([FBS.list('players'),FBS.list('matches'),FBS.list('invites')]);
- DB.players=pl.sort((a,b)=>a.name.localeCompare(b.name,'fr'));DB.matches=ma.map(m=>{delete m.playerIds;return m});DB.invites={};iv.forEach(i=>DB.invites[i.id]=i.code);
- synced={};DB.players.forEach(p=>synced['players/'+p.id]=JSON.stringify(p));DB.matches.forEach(m=>synced['matches/'+m.id]=JSON.stringify(trimO(m)));cst='ok'}
-async function loadGuest(){const [pl,own,par]=await Promise.all([FBS.list('players'),FBS.list('matches',['ownerUid','==',UID]),FBS.list('matches',['playerIds','array-contains',MEP])]);
- DB.players=pl.sort((a,b)=>a.name.localeCompare(b.name,'fr'));const seen={};DB.matches=[...own,...par].filter(m=>seen[m.id]?0:(seen[m.id]=1));DB.matches.forEach(m=>delete m.playerIds);DB.invites={};
- synced={};DB.players.forEach(p=>synced['players/'+p.id]=JSON.stringify(p));DB.matches.forEach(m=>synced['matches/'+m.id]=JSON.stringify(trimO(m)));cst='ok'}
+async function loadAdmin(){const [pl,ma,iv,se,ye]=await Promise.all([FBS.list('players'),FBS.list('matches'),FBS.list('invites'),FBS.list('sessions',['ownerUid','==',UID]),FBS.list('years',['ownerUid','==',UID])]);
+ DB.players=pl.sort((a,b)=>a.name.localeCompare(b.name,'fr'));DB.matches=ma.map(m=>{delete m.playerIds;return m});DB.invites={};iv.forEach(i=>DB.invites[i.id]=i.code);DB.sessions=se;DB.years=ye;
+ synced={};DB.players.forEach(p=>synced['players/'+p.id]=JSON.stringify(p));DB.matches.forEach(m=>synced['matches/'+m.id]=JSON.stringify(trimO(m)));DB.sessions.forEach(x=>synced['sessions/'+x.id]=JSON.stringify(x));DB.years.forEach(x=>synced['years/'+x.id]=JSON.stringify(x));cst='ok'}
+async function loadGuest(){const [pl,own,par,se,ye]=await Promise.all([FBS.list('players'),FBS.list('matches',['ownerUid','==',UID]),FBS.list('matches',['playerIds','array-contains',MEP]),FBS.list('sessions',['ownerUid','==',UID]),FBS.list('years',['ownerUid','==',UID])]);
+ DB.players=pl.sort((a,b)=>a.name.localeCompare(b.name,'fr'));const seen={};DB.matches=[...own,...par].filter(m=>seen[m.id]?0:(seen[m.id]=1));DB.matches.forEach(m=>delete m.playerIds);DB.invites={};DB.sessions=se;DB.years=ye;
+ synced={};DB.players.forEach(p=>synced['players/'+p.id]=JSON.stringify(p));DB.matches.forEach(m=>synced['matches/'+m.id]=JSON.stringify(trimO(m)));DB.sessions.forEach(x=>synced['sessions/'+x.id]=JSON.stringify(x));DB.years.forEach(x=>synced['years/'+x.id]=JSON.stringify(x));cst='ok'}
 async function boot(){
  view='boot';render();await window.fbReady;
  if(!window.FBS){loginMsg='Firebase indisponible : vérifie la connexion internet.';view='login';render();return}
  FBS.onAuth(async u=>{try{UID=u?u.uid:null;
-  if(!u){ROLE=null;MEP=null;DB={players:[],matches:[],invites:{}};M=S=null;view='login';render();return}
+  if(!u){ROLE=null;MEP=null;DB={players:[],matches:[],invites:{},sessions:[],years:[]};M=S=null;view='login';render();return}
   if(!u.isAnonymous){
    let ok=true;try{await FBS.get('invites/__ping')}catch(e){ok=false}
    if(!ok){loginMsg='Ce compte Google n’est pas autorisé comme admin.';await FBS.out();return}
@@ -428,7 +443,7 @@ async function importMatch(f){if(!f)return;try{
  DB.players.sort((a,b)=>a.name.localeCompare(b.name,'fr'));
  m.sets.forEach(s=>{s.id=uid();s.history=s.history||[];s.first=s.first||{A:null,B:null};if(s.t0===undefined)s.t0=null;s.players.forEach(p=>{const r=m.roster.find(x=>x.id===p.id);if(r)p.pid=r.pid})});
  DB.matches.push(m);save();render();toast('Analyse importée')}catch(e){toast('Fichier invalide : import impossible')}}
-document.addEventListener('change',e=>{if(e.target.id==='imp'){[...e.target.files].forEach(f=>importMatch(f));e.target.value=''}if(e.target.id==='ps'){hs=+e.target.value;hp=plp=php=0;render()}if(e.target.id==='ic')setCode(e.target.value);});
+document.addEventListener('change',e=>{if(e.target.id==='imp'){[...e.target.files].forEach(f=>importMatch(f));e.target.value=''}if(e.target.id==='ps'){hs=+e.target.value;hp=plp=php=0;render()}if(e.target.id==='ic')setCode(e.target.value);if(e.target.id==='yi-y')yearFill();});
 const ref=(p,pa)=>{const k=pa.split('.');const last=k.pop();return [k.reduce((o,x)=>o[x],p),last]};
 const get=(p,pa)=>{const [o,k]=ref(p,pa);return o[k]};
 const bump=(pid,pa,d)=>{const p=S.players.find(x=>x.id===pid);const [o,k]=ref(p,pa);if(o[k]+d<0)return false;o[k]+=d;return true};
@@ -599,7 +614,7 @@ const askb=(c,id)=>`<button class="x${ask===id?' ask':''}" data-${c}="${id}" ari
 const IPL='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
 const renderHome=mt=>{const pc=Math.max(1,Math.ceil(mt.length/hs));hp=Math.min(hp,pc-1);const pgm=mt.slice(hp*hs,hp*hs+hs);
  const row=m=>`<li><button class="it" data-open="${m.id}"><div class="l1"><b>${fmt(m.date)}</b><span>&nbsp;: ${m.sets.map(s=>s.score.g.join('-')).join(' \u00b7 ')}</span></div><span>${esc(mtitle(m))}</span></button>${RO(m)?'':`<button class="x" data-exp="${m.id}" title="Exporter l\u2019analyse (fichier JSON)" aria-label="Exporter l\u2019analyse">${IPL}<path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>${askb('del',m.id)}`}</li>`;
- return `<div class="hh1"><h2>${(ROLE!=='admin')?'Mes analyses':'Analyse de match'}${cst==='err'?'<span title="Sauvegarde dans le compte impossible : enregistrement Firebase refusé ou impossible"> \u26a0</span>':''}</h2><div class="ia2">${`<button class="big ico" data-act="new" title="Nouvelle analyse" aria-label="Nouvelle analyse">${IPL}<path d="M12 5v14M5 12h14"/></svg></button><button class="big alt ico" data-act="imp" title="Importer une analyse" aria-label="Importer une analyse">${IPL}<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></button><input type="file" id="imp" accept=".json,application/json" multiple hidden><button class="big alt ico" data-go="players" title="Profil : liste des joueurs" aria-label="Liste des joueurs">${IPL}<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg></button>`}<button class="big alt ico" data-act="reload" title="Actualiser" aria-label="Actualiser">${IPL}<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button><button class="big alt ico" data-act="logout" title="Se déconnecter" aria-label="Se déconnecter">${IPL}<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button></div></div>`+(mt.length?`<ul class="lst lst2">${pgm.map(row).join('')}</ul><div class="pgr"><button data-pg="-1"${hp<1?' disabled':''} aria-label="Page pr\u00e9c\u00e9dente">\u2039</button><span>Page ${hp+1} / ${pc}</span><button data-pg="1"${hp>=pc-1?' disabled':''} aria-label="Page suivante">\u203a</button><label>Par page <select id="ps">${[10,20,50,100].map(n=>`<option${n===hs?' selected':''}>${n}</option>`).join('')}</select></label></div>`:`<p class="mut">${(ROLE!=='admin')?'Aucune analyse ne te concerne pour l\u2019instant.':'Aucune analyse pour l\u2019instant. Cr\u00e9e la premi\u00e8re avec le bouton +.'}</p>`)};
+ return renderSuivi()+`<div class="hh1"><h2>${(ROLE!=='admin')?'Mes analyses':'Analyse de match'}${cst==='err'?'<span title="Sauvegarde dans le compte impossible : enregistrement Firebase refusé ou impossible"> \u26a0</span>':''}</h2><div class="ia2">${`<button class="big ico" data-act="new" title="Nouvelle analyse" aria-label="Nouvelle analyse">${IPL}<path d="M12 5v14M5 12h14"/></svg></button><button class="big alt ico" data-act="imp" title="Importer une analyse" aria-label="Importer une analyse">${IPL}<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></button><input type="file" id="imp" accept=".json,application/json" multiple hidden><button class="big alt ico" data-go="players" title="Profil : liste des joueurs" aria-label="Liste des joueurs">${IPL}<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg></button>`}<button class="big alt ico" data-act="reload" title="Actualiser" aria-label="Actualiser">${IPL}<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button><button class="big alt ico" data-act="logout" title="Se déconnecter" aria-label="Se déconnecter">${IPL}<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button></div></div>`+(mt.length?`<ul class="lst lst2">${pgm.map(row).join('')}</ul><div class="pgr"><button data-pg="-1"${hp<1?' disabled':''} aria-label="Page pr\u00e9c\u00e9dente">\u2039</button><span>Page ${hp+1} / ${pc}</span><button data-pg="1"${hp>=pc-1?' disabled':''} aria-label="Page suivante">\u203a</button><label>Par page <select id="ps">${[10,20,50,100].map(n=>`<option${n===hs?' selected':''}>${n}</option>`).join('')}</select></label></div>`:`<p class="mut">${(ROLE!=='admin')?'Aucune analyse ne te concerne pour l\u2019instant.':'Aucune analyse pour l\u2019instant. Cr\u00e9e la premi\u00e8re avec le bouton +.'}</p>`)};
 const nm=id=>DB.matches.filter(m=>m.roster.some(p=>p.pid===id)).length;
 const I16=p=>`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const IC={edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>',plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="M20 6 9 17l-5-5"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',refresh:'<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/>',ban:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>'};
@@ -627,6 +642,38 @@ const renderPlayer=mt=>{const pl=DB.players.find(p=>p.id===cur),ed=canEditP(cur)
  const chips=(pl.alias||[]).map((a,i)=>`<span class="chip">${esc(a)}${ed?`<button data-dela="${i}" aria-label="Retirer l’alias ${esc(a)}">×</button>`:''}</span>`).join('');
  const voiceB=`<div class="pg1"><span class="vlabel" title="${esc(tip)}">Reconnaissance vocale ⓘ</span>${chips?`<span class="al">${chips}</span>`:''}${ed?`<input id="na" placeholder="Alias" maxlength="30" aria-label="Nouvel alias"><button class="ed" data-act="adda" title="Ajouter l’alias" aria-label="Ajouter l’alias">${I16(IC.plus)}</button>`:''}</div>`;
  return `<div class="pl1"><div class="pg1">${nameB}</div>${codeB}${voiceB}</div>${ed?'':'<p class="mut">Créé par quelqu’un d’autre : seul son créateur ou l’admin peut le modifier.</p>'}<h2>Historique des analyses</h2>`+(ms.length?`<ul class="lst lst2">${pgm.map(row).join('')}</ul>${pagerH(ms.length,php,'ph')}`:`<p class="mut">Ce joueur n’a encore participé à aucune analyse.</p>`)};
+const SVT={partie:'Partie',tournoi:'Tournoi',cours:'Cours'};
+const fmtE=v=>(Math.round(v*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:0,maximumFractionDigits:2})+' €';
+const fmtH=m=>{const h=Math.floor(m/60),r=Math.round(m%60);return h+' h'+(r?' '+String(r).padStart(2,'0'):'')};
+const svYear=x=>+String(x.date).slice(0,4);
+const svInit=y=>(DB.years||[]).find(x=>x.year===y)||{pn:0,pe:0,tn:0,te:0,cn:0,ce:0,minutes:0};
+const svStats=y=>{const L=DB.sessions.filter(x=>svYear(x)===y),I=svInit(y),agg=(t,n0,e0)=>{const a=L.filter(x=>x.type===t);return{n:a.length+n0,eur:a.reduce((s,x)=>s+(+x.price||0),e0)}};
+ const p=agg('partie',I.pn,I.pe),t=agg('tournoi',I.tn,I.te),c=agg('cours',I.cn,I.ce);return{p,t,c,eur:p.eur+t.eur+c.eur,min:L.reduce((s,x)=>s+(+x.minutes||0),I.minutes)}};
+const svTiles=s=>[['Parties',s.p.n],['Dépensé en parties',fmtE(s.p.eur)],['Tournois',s.t.n],['Dépensé en tournois',fmtE(s.t.eur)],['Cours',s.c.n],['Dépensé en cours',fmtE(s.c.eur)],['Total dépensé',fmtE(s.eur)],['Heures de padel',fmtH(s.min)]];
+const svLine=s=>[['Partie','Parties',s.p],['Tournoi','Tournois',s.t],['Cours','Cours',s.c]].map(([a,b,x])=>`${x.n} ${x.n>1?b:a} (${fmtE(x.eur)})`).join(' - ');
+let svAsk=null;
+const svIL=y=>{const I=(DB.years||[]).find(x=>x.year===y);return I?`<p class="mut">Point de départ : ${svLine({p:{n:I.pn,eur:I.pe},t:{n:I.tn,eur:I.te},c:{n:I.cn,eur:I.ce}})} - ${fmtH(I.minutes)}</p>`:''};
+function renderSuivi(){const Y=new Date().getFullYear(),cur=svStats(Y),yrs=[...new Set([...DB.sessions.map(svYear),...(DB.years||[]).map(x=>x.year)])].filter(y=>y<Y).sort((a,b)=>b-a);
+ return `<section class="sv"><article class="yc cur"><div class="yl1"><span>Carnet de bord ${Y} : ${fmtH(cur.min)} - ${fmtE(cur.eur)}</span><div class="ia2"><button class="big alt ico" data-act="svdetail" title="Voir et supprimer les séances de l’année" aria-label="Détail des séances">${IPL}<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button><button class="big alt ico" data-act="inityear" title="Initialiser l’année en cours (valeurs avant le suivi)" aria-label="Initialiser l’année en cours">${IPL}<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></button><button class="big ico" data-act="addsv" title="Ajouter une séance" aria-label="Ajouter une séance">${IPL}<path d="M12 5v14M5 12h14"/></svg></button></div></div><div class="yl2">${svLine(cur)}</div></article>${yrs.map(y=>{const s=svStats(y);return `<article class="yc"><div class="yl1"><span>${y} - ${fmtH(s.min)} - ${fmtE(s.eur)}</span></div><div class="yl2">${svLine(s)}</div></article>`}).join('')}<button class="yadd" data-act="addyear" title="Ajouter une année passée" aria-label="Ajouter une année passée">+</button></section>`}
+function svDlg(){const d=document.getElementById('dlg'),Y=new Date().getFullYear(),list=DB.sessions.filter(x=>svYear(x)===Y).sort((a,b)=>b.date.localeCompare(a.date));
+ d.innerHTML=`<h2>Séances ${Y}</h2>${svIL(Y)}${list.length?`<ul class="svl">${list.map(x=>`<li><span>${fmtS(x.date)}</span><span>${SVT[x.type]||x.type}</span><span>${x.minutes} min</span><span>${fmtE(x.price)}</span><button class="x${svAsk===x.id?' ask':''}" data-svx="${x.id}" aria-label="Supprimer la séance">${svAsk===x.id?'Supprimer ?':'🗑'}</button></li>`).join('')}</ul>`:'<p class="mut">Aucune séance enregistrée cette année.</p>'}<div class="dact"><button class="alt" data-close>Fermer</button></div>`;
+ if(!d.open)d.showModal()}
+function openYear(cur){const d=document.getElementById('dlg'),Y=new Date().getFullYear(),all=[Y,...DB.sessions.map(svYear),...(DB.years||[]).map(x=>x.year)].filter(Boolean),yy=cur?Y:Math.min(...all)-1,I=svInit(yy);
+ d.innerHTML=`<h2>${cur?'Initialiser '+Y:'Ajouter une année passée'}</h2><p class="mut">${cur?'Valeurs déjà atteintes avant de commencer le suivi : elles s’ajoutent aux séances saisies ensuite.':'Totaux de l’année. Pour corriger une année, ressaisis son numéro : les valeurs actuelles s’affichent.'}</p><label>Année<input type="number" id="yi-y" value="${yy}" ${cur?'readonly':`min="2000" max="${Y-1}"`}></label><div class="yg"><span></span><b>Nombre</b><b>Dépensé (€)</b>${[['Parties','p'],['Tournois','t'],['Cours','c']].map(([l,k])=>`<span>${l}</span><input type="number" id="yi-${k}n" min="0" step="1" inputmode="numeric" value="${I[k+'n']||''}" placeholder="0"><input type="number" id="yi-${k}e" min="0" step="0.5" inputmode="decimal" value="${I[k+'e']||''}" placeholder="0">`).join('')}</div><label>Heures de padel (total)<input type="number" id="yi-h" min="0" step="0.25" inputmode="decimal" value="${I.minutes?Math.round(I.minutes/60*100)/100:''}" placeholder="0"></label><p class="mut">Le total dépensé est la somme des trois montants.</p><p class="err" id="yi-e" role="alert"></p><div class="dact"><button class="alt" data-close>Annuler</button><button class="big" data-act="mkyear" data-cur="${cur?1:0}">Enregistrer</button></div>`;
+ if(d.open)d.close();d.showModal()}
+function yearFill(){const I=svInit(Math.round(+document.getElementById('yi-y').value||0));['p','t','c'].forEach(k=>{document.getElementById('yi-'+k+'n').value=I[k+'n']||'';document.getElementById('yi-'+k+'e').value=I[k+'e']||''});document.getElementById('yi-h').value=I.minutes?Math.round(I.minutes/60*100)/100:''}
+function mkYear(cur){const Y=new Date().getFullYear(),v=id=>+(document.getElementById(id).value||0),yy=Math.round(v('yi-y')),e=document.getElementById('yi-e');
+ if(!(yy>=2000&&yy<=Y)||(!cur&&yy>=Y)){e.textContent='Choisis une année passée (de 2000 à '+(Y-1)+').';return}
+ const x=[v('yi-pn'),v('yi-pe'),v('yi-tn'),v('yi-te'),v('yi-cn'),v('yi-ce'),v('yi-h')];if(x.some(n=>!(n>=0))){e.textContent='Les valeurs doivent être positives.';return}
+ const r2=n=>Math.round(n*100)/100;
+ DB.years=(DB.years||[]).filter(z=>z.year!==yy);DB.years.push({id:UID+'_'+yy,ownerUid:UID,year:yy,pn:Math.round(x[0]),pe:r2(x[1]),tn:Math.round(x[2]),te:r2(x[3]),cn:Math.round(x[4]),ce:r2(x[5]),minutes:Math.round(x[6]*60)});
+ save();document.getElementById('dlg').close();render()}
+function openSv(){const d=document.getElementById('dlg'),td=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+ d.innerHTML=`<h2>Ajouter une séance</h2><label>Type<select id="sv-t"><option value="partie" selected>Partie</option><option value="tournoi">Tournoi</option><option value="cours">Cours</option></select></label><label>Date<input type="date" id="sv-d" value="${td}"></label><label>Durée (minutes)<input type="number" id="sv-m" min="1" step="5" inputmode="numeric" placeholder="90"></label><label>Prix payé (€)<input type="number" id="sv-p" min="0" step="0.5" inputmode="decimal" placeholder="0"></label><p class="err" id="sv-e" role="alert"></p><div class="dact"><button class="alt" data-close>Annuler</button><button class="big" data-act="mksv">Ajouter</button></div>`;
+ if(d.open)d.close();d.showModal()}
+function mkSv(){const t=document.getElementById('sv-t').value,dt=document.getElementById('sv-d').value,m=Math.round(+document.getElementById('sv-m').value),pr=+(document.getElementById('sv-p').value||0),e=document.getElementById('sv-e');
+ if(!dt||!(m>0)||!(pr>=0)){e.textContent='Renseigne la date et une durée en minutes (le prix peut rester vide).';return}
+ DB.sessions.push({id:uid(),ownerUid:UID,date:dt,type:t,minutes:m,price:Math.round(pr*100)/100});save();document.getElementById('dlg').close();render()}
 function openNew(){const d=document.getElementById('dlg');
  if(DB.players.length<4)d.innerHTML=`<h2>Nouvelle analyse</h2><p>Il faut au moins 4 joueurs dans la liste (${DB.players.length} pour l’instant).</p><div class="dact"><button class="alt" data-close>Fermer</button><button class="big" data-go="players" data-close>Liste des joueurs</button></div>`;
  else d.innerHTML=`<h2>Nouvelle analyse</h2><label>Date du match<input type="date" id="nd" value="${new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10)}"></label>${modeHtml()}<div class="sl">${[['Joueur 1','équipe A, droite'],['Joueur 2','équipe A, gauche'],['Joueur 3','équipe B, gauche'],['Joueur 4','équipe B, droite']].map(([a,b],i)=>`<label>${a} <small>(${b})</small><select class="ns"><option value="">Choisir…</option>${DB.players.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>`).join('')}</div><p class="err" id="err" role="alert"></p><div class="dact"><button class="alt" data-close>Annuler</button><button class="big" data-act="create">Créer et compter</button></div>`;
@@ -664,6 +711,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.open){M=DB.matches.find(m=>m.id===t.dataset.open);si=M.sets.length-1;S=M.sets[si];view='match';tab='over';window.scrollTo(0,0);render();return}
  if(t.dataset.pg){const k=t.dataset.pk,d=+t.dataset.pg;if(k==='pl')plp+=d;else if(k==='ph')php+=d;else hp+=d;render();return}
  if(t.dataset.dela!==undefined){const pl=DB.players.find(x=>x.id===cur);if(pl&&pl.alias){pl.alias.splice(+t.dataset.dela,1);save();render()}return}
+ if(t.dataset.svx){const id=t.dataset.svx;if(svAsk===id){DB.sessions=DB.sessions.filter(x=>x.id!==id);svAsk=null;save();render()}else svAsk=id;svDlg();return}
  if(t.dataset.exp){exportMatch(t.dataset.exp);return}
  if(t.dataset.pl){view='player';cur=t.dataset.pl;php=0;enm=false;render();return}
  if(t.dataset.del&&!RO(DB.matches.find(x=>x.id===t.dataset.del))){if(prev===t.dataset.del)DB.matches=DB.matches.filter(m=>m.id!==t.dataset.del);else ask=t.dataset.del;save();render();return}
@@ -687,6 +735,12 @@ document.addEventListener('click',e=>{
  else if(t.dataset.act==='gcode')newCode();
  else if(t.dataset.act==='revoke')revoke();
  else if(t.dataset.act==='adda')addAlias();
+ else if(t.dataset.act==='addsv')openSv();
+ else if(t.dataset.act==='mksv')mkSv();
+ else if(t.dataset.act==='addyear')openYear(false);
+ else if(t.dataset.act==='inityear')openYear(true);
+ else if(t.dataset.act==='mkyear')mkYear(t.dataset.cur==='1');
+ else if(t.dataset.act==='svdetail'){svAsk=null;svDlg()}
  else if(t.dataset.act==='edname'){enm=true;render();const i=document.getElementById('nn');if(i){i.focus();i.select()}}
  else if(t.dataset.act==='cname'){enm=false;render()}
  else if(t.dataset.act==='ren')renamePlayer();
