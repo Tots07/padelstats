@@ -89,5 +89,22 @@ service cloud.firestore {
         && request.resource.data.ownerUid == request.auth.uid && validSession();
       allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
     }
+    // Initialisation d'une année (valeurs de départ, avant le suivi au fil de l'eau) :
+    // même logique que "sessions" — strictement personnel.
+    function validYear() {
+      let d = request.resource.data;
+      return d.year is int && d.pn is number && d.pn >= 0 && d.pe is number && d.pe >= 0
+        && d.tn is number && d.tn >= 0 && d.te is number && d.te >= 0
+        && d.cn is number && d.cn >= 0 && d.ce is number && d.ce >= 0
+        && d.minutes is number && d.minutes >= 0;
+    }
+    match /years/{id} {
+      allow read: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if (isAdmin() || hasClaim())
+        && request.resource.data.ownerUid == request.auth.uid && validYear();
+      allow update: if signedIn() && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == request.auth.uid && validYear();
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+    }
   }
 }

@@ -62,6 +62,11 @@ minutes, prix payé. Les années passées s'affichent à côté en cartes de ré
 Les données sont **personnelles** (collection `sessions`) : chaque personne ne voit que son carnet,
 même l'admin ne voit pas celui des autres. **Pense à republier `firestore.rules`** pour cette fonction.
 
+Un bouton **+** à droite de la carte la plus ancienne ajoute une année passée (avec ses totaux
+saisis à la main), et une icône dédiée sur la carte de l'année en cours permet de l'initialiser
+avec des valeurs déjà atteintes avant de commencer le suivi. Ces initialisations sont dans une
+nouvelle collection `years`, personnelle comme `sessions`.
+
 ## 5. À savoir
 
 - La clé `apiKey` n'est pas un secret : la sécurité vient des règles Firestore.

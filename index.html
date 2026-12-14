@@ -543,22 +543,24 @@ function vplayer(toks){const P=S.players;
  return best}
 function vparse(text){
  const toks=vnorm(text).split(' ').filter(Boolean),has=(...w)=>w.some(x=>toks.includes(x));
+ const thr=w=>w.length>=7?2:w.length>=4?1:0;
+ const fz=(...w)=>toks.some(t=>w.some(x=>lev(t,x)<=thr(x)));
  const pl=vplayer(toks);if(!pl)return{err:'joueur non reconnu'};
- const hand=has('revers','rev','reve','reverse')?'backhand':has('droit','droite','cd','codroit')?'forehand':null;
- const vol=has('volee','volees','volet','volley'),fond=has('fond','fonds'),ret=has('retour','retours'),smash=has('smash','smatch','smache'),baj=has('bajada','bajadas','bajara','bahada'),rem=has('remate','remates','rematte'),
-  p3=has('por')&&has('3','trois','tres'),p4=has('por')&&has('4','quatre','cuatro'),prov=has('provoque','provoquant','provoquee','provoques');
- const forced=has('forcee','forcees')&&!has('non','nf');
+ const hand=fz('revers','reverse')?'backhand':fz('droit','droite')||has('cd')?'forehand':null;
+ const vol=fz('volee','volley','voler'),fond=fz('fond','fonds'),ret=fz('retour','retours'),smash=fz('smash','smatch'),baj=fz('bajada','bajadas'),rem=fz('remate','remates'),
+  p3=fz('por')&&has('3','trois','tres'),p4=fz('por')&&has('4','quatre','cuatro'),prov=fz('provoque','provoquant','provoquee','provoques');
+ const forced=fz('forcee','forcees')&&!fz('non')&&!has('nf');
  const mk=(a,needH=true)=>needH&&!hand?{err:'coup droit ou revers ?'}:{pid:pl.id,a:needH?a+'.'+hand:a};
- if(has('double')&&has('faute','fautes'))return mk('services.double_faults',false);
- if(has('ace','aces'))return mk('services.aces',false);
- if(has('service','serv','premier','premiere','1er','1ere','deuxieme','2eme','2e','seconde','second')){
-  const one=has('premier','premiere','1er','1ere'),two=has('deuxieme','2eme','2e','seconde','second');
+ if(fz('double')&&fz('faute','fautes'))return mk('services.double_faults',false);
+ if(fz('ace','aces'))return mk('services.aces',false);
+ if(fz('service','serv')||fz('premier','premiere')||fz('deuxieme','seconde','second')||has('1er','1ere','2eme','2e')){
+  const one=fz('premier','premiere')||has('1er','1ere'),two=fz('deuxieme','seconde','second')||has('2eme','2e');
   return one===two?{err:'premier ou deuxième service ?'}:mk('services.'+(one?'first':'second')+'_serves_in',false)}
- if(has('cadeau','cadeaux'))return mk('gifts');
- if(has('gagnant','gagnants','winner')||rem||p3||p4||prov){
-  const t=prov?'shots_forcing_error':(rem||smash)?'remate':p3?'por_3':p4?'por_4':vol?'volley':baj?'bajada':(fond||has('autre'))?'other_winner':null;
+ if(fz('cadeau','cadeaux'))return mk('gifts');
+ if(fz('gagnant','gagnants','winner')||rem||p3||p4||prov){
+  const t=prov?'shots_forcing_error':(rem||smash)?'remate':p3?'por_3':p4?'por_4':vol?'volley':baj?'bajada':(fond||fz('autre'))?'other_winner':null;
   return t?mk('winners.'+t):{err:'type de gagnant ?'}}
- if(has('faute','fautes')){
+ if(fz('faute','fautes')){
   if(fond)return mk('errors.baseline_'+(forced?'forced':'unforced'));
   if(vol)return mk('errors.volley_'+(forced?'forced':'unforced'));
   if(smash)return mk('errors.overhead');if(baj)return mk('errors.bajada');if(ret)return mk('errors.return');
